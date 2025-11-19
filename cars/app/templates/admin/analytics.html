@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}数据分析{% endblock %}
+{% block content %}
+<section class="grid-4">
+    <div class="stat-card">
+        <div class="stat-label">物流员总数</div>
+        <div class="stat-value">{{ overview.logistics_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">车队总数</div>
+        <div class="stat-value">{{ overview.fleet_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">车辆总数</div>
+        <div class="stat-value">{{ overview.vehicle_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">司机总数</div>
+        <div class="stat-value">{{ overview.driver_total }}</div>
+    </div>
+</section>
+
+<section class="card two-column">
+    <div>
+        <h3>当日提交量排行</h3>
+        <ol class="rank-list">
+            {% for row in today_rank %}
+                <li>{{ row.name }} <span>{{ row.count }} 辆</span></li>
+            {% else %}
+                <li>暂无数据</li>
+            {% endfor %}
+        </ol>
+    </div>
+    <div>
+        <h3>累计车队/车辆排行</h3>
+        <ol class="rank-list">
+            {% for row in lifetime_rank %}
+                <li>{{ row.name }} <span>{{ row.fleet_total }} 队 / {{ row.vehicle_total }} 辆</span></li>
+            {% else %}
+                <li>暂无数据</li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+
+<section class="card two-column">
+    <div>
+        <h3>未提交登记</h3>
+        <p style="margin-bottom: 1rem; color: #666; font-size: 0.9rem;">
+            系统已自动登记今天未提交车辆信息的人员。您也可以手动登记：
+        </p>
+        <form method="post" action="{{ url_for('admin.analytics_register') }}" class="form-grid">
+            <label>物流员
+                <select name="user_id" required>
+                    {% for user in users %}
+                        <option value="{{ user.id }}">{{ user.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>日期
+                <input type="date" name="register_date" required>
+            </label>
+            <textarea name="note" placeholder="备注"></textarea>
+            <button type="submit" class="btn-primary">手动登记</button>
+        </form>
+    </div>
+    <div>
+        <h3>未提交累计次数排行</h3>
+        <ol class="rank-list">
+            {% for row in missing_counts %}
+                <li>{{ row.name }} <span>{{ row.count }} 次</span></li>
+            {% else %}
+                <li>暂无数据</li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+
+<section class="card two-column">
+    <div>
+        <h3>登记记录（{{ year }}-{{ '%02d'|format(month) }}）</h3>
+        <ul class="log-list">
+            {% for row in registers %}
+                <li>{{ row.register_date }} - {{ row.user.name }} - {{ row.note or '无备注' }}</li>
+            {% else %}
+                <li>暂无登记记录</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+
+<section class="card">
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <a class="btn-outline" href="{{ url_for('admin.analytics_export') }}">导出分析数据</a>
+        <form method="post" action="{{ url_for('admin.send_analytics_report') }}" style="margin: 0;">
+            <button type="submit" class="btn-primary">发送报表邮件</button>
+        </form>
+    </div>
+    <p style="margin-top: 0.5rem; color: #666; font-size: 0.9rem;">
+        报表将发送给所有配置了邮箱的物流员（发件人：jiaoshaohan0822@dingtalk.com）
+    </p>
+</section>
+{% endblock %}
+

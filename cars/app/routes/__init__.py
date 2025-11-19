@@ -1,0 +1,2 @@
+# Blueprint namespace placeholder
+

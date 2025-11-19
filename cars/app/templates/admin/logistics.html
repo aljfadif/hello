@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}物流员管理{% endblock %}
+{% block content %}
+<section class="card two-column">
+    <div>
+        <h3>新增物流员</h3>
+        <form method="post" action="{{ url_for('admin.create_logistics') }}" class="form-grid">
+            <input name="name" placeholder="姓名" required>
+            <input name="email" placeholder="邮箱">
+            <button type="submit" class="btn-primary">创建</button>
+        </form>
+    </div>
+    <div>
+        <h3>登录日志 (近50条)</h3>
+        <div class="log-list">
+            {% for log in logs %}
+                <div class="log-item">
+                    <span>{{ log.logged_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    <strong>{{ log.role }}</strong>
+                    <span>{{ log.name }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>姓名</th>
+                <th>邮箱</th>
+                <th>最近登录</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+                <tr>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.email or '-' }}</td>
+                    <td>{{ user.last_login_at.strftime('%Y-%m-%d %H:%M') if user.last_login_at else '未登录' }}</td>
+                    <td>{{ '启用' if user.is_active else '停用' }}</td>
+                    <td>
+                        <details>
+                            <summary>编辑</summary>
+                            <form method="post" action="{{ url_for('admin.update_logistics', user_id=user.id) }}" class="mini-form">
+                                <input name="name" value="{{ user.name }}">
+                                <input name="email" value="{{ user.email }}">
+                                <label>
+                                    <input type="checkbox" name="is_active" value="1" {% if user.is_active %}checked{% endif %}>
+                                    启用
+                                </label>
+                                <button type="submit">保存</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.delete_logistics', user_id=user.id) }}" onsubmit="return confirm('确认删除该物流员?')">
+                                <button type="submit" class="btn-danger">删除</button>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+

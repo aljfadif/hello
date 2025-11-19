@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}销售一部车辆信息收集平台{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+{% set role = session.get('role') %}
+<body>
+    <header class="topbar">
+        <div class="brand">销售一部车辆信息收集平台</div>
+        <nav class="nav">
+            {% if role == 'admin' %}
+                <a href="{{ url_for('admin.vehicles') }}">车辆信息</a>
+                <a href="{{ url_for('admin.logistics_index') }}">物流员管理</a>
+                <a href="{{ url_for('admin.analytics_home') }}">数据分析</a>
+            {% elif role == 'logistics' %}
+                <a href="{{ url_for('logistics.dashboard') }}">我的车辆</a>
+            {% endif %}
+            {% if role %}
+                <span class="user-tag">{{ session.get('name') }}</span>
+                <a href="{{ url_for('auth.logout') }}">退出</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- 弹窗容器 -->
+    <div id="modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title" id="modal-title">提示</span>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="modal-confirm">确定</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 将 flash 消息传递给 JavaScript -->
+    <script>
+        window.flashMessages = [
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    {category: "{{ category }}", message: {{ message|tojson }}},
+                {% endfor %}
+            {% endwith %}
+        ];
+    </script>
+</body>
+</html>
+

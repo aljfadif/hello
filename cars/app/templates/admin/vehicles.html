@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}车辆信息 - 管理员{% endblock %}
+{% block content %}
+<section class="grid-3">
+    <div class="stat-card">
+        <div class="stat-label">车队数量</div>
+        <div class="stat-value">{{ overview.fleet_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">车辆数量</div>
+        <div class="stat-value">{{ overview.vehicle_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">司机数量</div>
+        <div class="stat-value">{{ overview.driver_total }}</div>
+    </div>
+</section>
+
+<section class="card">
+    <form method="get" class="inline-form">
+        <input type="text" name="q" placeholder="搜索车队/司机/车牌" value="{{ search }}">
+        <button type="submit">搜索</button>
+        <a class="btn-secondary" href="{{ url_for('admin.vehicles') }}">重置</a>
+        <a class="btn-outline" href="{{ url_for('admin.export_vehicles') }}">导出全部</a>
+    </form>
+</section>
+
+<section class="card two-column">
+    <div>
+        <h3>单条添加/编辑</h3>
+        <form method="post" action="{{ url_for('admin.create_vehicle') }}" class="form-grid">
+            <input name="fleet_name" placeholder="车队" required>
+            <input name="driver_name" placeholder="司机姓名" required>
+            <input name="phone" placeholder="手机号">
+            <input name="primary_route" placeholder="主要路线">
+            <input name="plate_number" placeholder="车牌号" required>
+            <label>所属物流员
+                <select name="owner_id">
+                    <option value="">未指定</option>
+                    {% for user in logistics_users %}
+                        <option value="{{ user.id }}">{{ user.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit" class="btn-primary">保存</button>
+        </form>
+    </div>
+    <div>
+        <h3>批量添加</h3>
+        <form method="post" action="{{ url_for('admin.import_vehicles_excel') }}" enctype="multipart/form-data">
+            <label>导入 Excel
+                <input type="file" name="file" accept=".xlsx,.xls,.xlsm" required>
+            </label>
+            <button type="submit" class="btn-secondary">上传 Excel</button>
+            <p class="help-text">Excel 字段：车队、司机姓名、手机号、主要路线、车牌号、所属物流员（可选，用于自动分配物流员）。</p>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <form method="post" action="{{ url_for('admin.delete_vehicles') }}" id="bulk-delete-form">
+        <div class="table-actions">
+            <span>共 {{ pagination.total }} 条记录，当前第 {{ pagination.page }}/{{ pagination.pages }} 页</span>
+            <button type="submit" class="btn-danger">删除所选</button>
+            <button type="button" class="btn-danger" onclick="confirmDeleteAll()">全部清除</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" data-action="select-all"></th>
+                    <th>车牌</th>
+                    <th>车队</th>
+                    <th>司机</th>
+                    <th>手机号</th>
+                    <th>路线</th>
+                    <th>所属物流员</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vehicle in vehicles %}
+                    <tr>
+                        <td><input type="checkbox" name="vehicle_ids" value="{{ vehicle.id }}"></td>
+                        <td>{{ vehicle.plate_number }}</td>
+                        <td>{{ vehicle.fleet_name }}</td>
+                        <td>{{ vehicle.driver_name }}</td>
+                    <td>{{ vehicle.phone or '-' }}</td>
+                    <td>{{ vehicle.primary_route or '-' }}</td>
+                    <td>{{ vehicle.owner.name if vehicle.owner else '未分配' }}</td>
+                        <td>
+                            <details>
+                                <summary>编辑</summary>
+                                <form method="post" action="{{ url_for('admin.update_vehicle', vehicle_id=vehicle.id) }}" class="mini-form">
+                                    <input name="fleet_name" value="{{ vehicle.fleet_name }}">
+                                    <input name="driver_name" value="{{ vehicle.driver_name }}">
+                                    <input name="phone" value="{{ vehicle.phone }}">
+                                    <input name="primary_route" value="{{ vehicle.primary_route }}">
+                                    <input name="plate_number" value="{{ vehicle.plate_number }}">
+                                    <select name="owner_id">
+                                        <option value="">未指定</option>
+                                        {% for user in logistics_users %}
+                                            <option value="{{ user.id }}" {% if vehicle.owner_id == user.id %}selected{% endif %}>{{ user.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit">保存</button>
+                                </form>
+                            </details>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </form>
+    
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.vehicles', page=pagination.prev_num, q=search) }}" class="pagination-btn">上一页</a>
+        {% else %}
+            <span class="pagination-btn disabled">上一页</span>
+        {% endif %}
+        
+        {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == pagination.page %}
+                    <span class="pagination-btn active">{{ page_num }}</span>
+                {% else %}
+                    <a href="{{ url_for('admin.vehicles', page=page_num, q=search) }}" class="pagination-btn">{{ page_num }}</a>
+                {% endif %}
+            {% else %}
+                <span class="pagination-ellipsis">...</span>
+            {% endif %}
+        {% endfor %}
+        
+        {% if pagination.has_next %}
+            <a href="{{ url_for('admin.vehicles', page=pagination.next_num, q=search) }}" class="pagination-btn">下一页</a>
+        {% else %}
+            <span class="pagination-btn disabled">下一页</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<script>
+function confirmDeleteAll() {
+    if (confirm('警告：此操作将删除所有车辆记录，且无法恢复！\n\n确定要继续吗？')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{{ url_for("admin.delete_all_vehicles") }}';
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}
+

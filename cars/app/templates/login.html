@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}登录 - 销售一部车辆信息收集平台{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>登录平台</h1>
+    <form method="post" action="{{ url_for('auth.login') }}" class="form-grid">
+        <label>登录身份</label>
+        <div class="radio-group">
+            <label><input type="radio" name="role" value="admin" required> 管理员</label>
+            <label><input type="radio" name="role" value="logistics"> 物流员</label>
+        </div>
+
+        <label for="name">姓名</label>
+        <input id="name" name="name" list="logistics-list" placeholder="请输入登录姓名" required>
+
+        <datalist id="logistics-list">
+            <option value="admin"></option>
+            {% for user in logistics_users %}
+                <option value="{{ user.name }}"></option>
+            {% endfor %}
+        </datalist>
+
+        <button type="submit" class="btn-primary">立即登录</button>
+    </form>
+</section>
+{% endblock %}
+

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}物流员工作台{% endblock %}
+{% block content %}
+<section class="grid-3">
+    <div class="stat-card">
+        <div class="stat-label">我提交的车辆</div>
+        <div class="stat-value">{{ stats.vehicle_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">车队数量</div>
+        <div class="stat-value">{{ stats.fleet_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">司机数量</div>
+        <div class="stat-value">{{ stats.driver_total }}</div>
+    </div>
+</section>
+
+<section class="card two-column">
+    <div>
+        <h3>添加车辆</h3>
+        <form method="post" action="{{ url_for('logistics.create_vehicle') }}" class="form-grid">
+            <input name="fleet_name" placeholder="车队" required>
+            <input name="driver_name" placeholder="司机姓名" required>
+            <input name="phone" placeholder="手机号">
+            <input name="primary_route" placeholder="主要路线">
+            <input name="plate_number" placeholder="车牌号" required>
+            <button type="submit" class="btn-primary">提交</button>
+        </form>
+    </div>
+    <div>
+        <h3>批量/导入</h3>
+        <form method="post" action="{{ url_for('logistics.import_vehicles_excel') }}" enctype="multipart/form-data">
+            <label>导入 Excel
+                <input type="file" name="file" accept=".xlsx,.xls,.xlsm" required>
+            </label>
+            <button type="submit" class="btn-secondary">上传 Excel</button>
+            <p class="help-text">Excel 字段：车队、司机姓名、手机号、主要路线、车牌号、所属物流员（可选，用于自动分配物流员）。</p>
+        </form>
+        <a class="btn-outline" href="{{ url_for('logistics.export_vehicle') }}">导出我的车辆</a>
+    </div>
+</section>
+
+<section class="card">
+    <h3>我填写的车辆（{{ vehicles|length }} 条）</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>车牌</th>
+                <th>车队</th>
+                <th>司机</th>
+                <th>电话</th>
+                <th>路线</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for vehicle in vehicles %}
+                <tr>
+                    <td>{{ vehicle.plate_number }}</td>
+                    <td>{{ vehicle.fleet_name }}</td>
+                    <td>{{ vehicle.driver_name }}</td>
+                    <td>{{ vehicle.phone or '-' }}</td>
+                    <td>{{ vehicle.primary_route or '-' }}</td>
+                    <td>
+                        <details>
+                            <summary>编辑</summary>
+                            <form method="post" action="{{ url_for('logistics.update_vehicle', vehicle_id=vehicle.id) }}" class="mini-form">
+                                <input name="fleet_name" value="{{ vehicle.fleet_name }}">
+                                <input name="driver_name" value="{{ vehicle.driver_name }}">
+                                <input name="phone" value="{{ vehicle.phone }}">
+                                <input name="primary_route" value="{{ vehicle.primary_route }}">
+                                <button type="submit">保存</button>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+
